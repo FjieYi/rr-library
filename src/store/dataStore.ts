@@ -1,5 +1,7 @@
 import { create } from 'zustand'
-import type { BorrowRecord, WishItem } from '../types'
+import type { ReadRecord } from '../types'
+import { fetchRecords, createRecord, updateRecord, deleteRecord } from '../api/readHistory'
+import type { RecordInput } from '../api/readHistory'
 
 interface AppState {
   isLoggedIn: boolean
@@ -7,62 +9,128 @@ interface AppState {
   login: (username: string) => void
   logout: () => void
 
-  borrowRecords: BorrowRecord[]
-  addBorrow: (record: Omit<BorrowRecord, 'id'>) => void
-  updateBorrow: (id: number, record: Omit<BorrowRecord, 'id'>) => void
-  deleteBorrow: (id: number) => void
+  readHistories: ReadRecord[]
+  wishList: ReadRecord[]
+  loading: boolean
+  error: string | null
+  clearError: () => void
 
-  wishList: WishItem[]
-  addWish: (item: Omit<WishItem, 'id'>) => void
-  updateWish: (id: number, item: Omit<WishItem, 'id'>) => void
-  deleteWish: (id: number) => void
+  fetchReadHistories: () => Promise<void>
+  fetchWishList: () => Promise<void>
+  addReadHistory: (input: RecordInput) => Promise<void>
+  updateReadHistory: (id: number, input: RecordInput) => Promise<void>
+  removeReadHistory: (id: number) => Promise<void>
+  addWish: (input: RecordInput) => Promise<void>
+  updateWish: (id: number, input: RecordInput) => Promise<void>
+  removeWish: (id: number) => Promise<void>
 }
 
-const initialBorrow: BorrowRecord[] = [
-  { id: 1, title: '深入理解计算机系统', author: 'Randal E. Bryant', borrowDate: '2025-03-15', notes: '经典教材，值得反复阅读' },
-  { id: 2, title: '设计模式', author: 'GoF', borrowDate: '2025-04-20', notes: '面向对象设计必读' },
-  { id: 3, title: '重构：改善既有代码的设计', author: 'Martin Fowler', borrowDate: '2025-05-10', notes: '代码整洁之道' },
-]
-
-const initialWish: WishItem[] = [
-  { id: 1, title: '算法导论', author: 'Thomas H. Cormen', notes: '算法学习经典' },
-  { id: 2, title: '人月神话', author: 'Frederick P. Brooks', notes: '软件工程管理' },
-]
-
-let nextBorrowId = 4
-let nextWishId = 3
+const errorOf = (fallback: string) => (e: unknown) =>
+  e instanceof Error ? e.message : fallback
 
 export const useStore = create<AppState>((set) => ({
   isLoggedIn: false,
   username: '',
   login: (username) => set({ isLoggedIn: true, username }),
-  logout: () => set({ isLoggedIn: false, username: '', borrowRecords: initialBorrow, wishList: initialWish }),
+  logout: () => set({ isLoggedIn: false, username: '', readHistories: [], wishList: [], error: null }),
 
-  borrowRecords: initialBorrow,
-  addBorrow: (record) =>
-    set((state) => ({
-      borrowRecords: [...state.borrowRecords, { ...record, id: nextBorrowId++ }],
-    })),
-  updateBorrow: (id, record) =>
-    set((state) => ({
-      borrowRecords: state.borrowRecords.map((r) => (r.id === id ? { ...r, ...record } : r)),
-    })),
-  deleteBorrow: (id) =>
-    set((state) => ({
-      borrowRecords: state.borrowRecords.filter((r) => r.id !== id),
-    })),
+  readHistories: [],
+  wishList: [],
+  loading: false,
+  error: null,
+  clearError: () => set({ error: null }),
 
-  wishList: initialWish,
-  addWish: (item) =>
-    set((state) => ({
-      wishList: [...state.wishList, { ...item, id: nextWishId++ }],
-    })),
-  updateWish: (id, item) =>
-    set((state) => ({
-      wishList: state.wishList.map((i) => (i.id === id ? { ...i, ...item } : i)),
-    })),
-  deleteWish: (id) =>
-    set((state) => ({
-      wishList: state.wishList.filter((i) => i.id !== id),
-    })),
+  fetchReadHistories: async () => {
+    set({ loading: true, error: null })
+    try {
+      const records = await fetchRecords(true)
+      set({ readHistories: records, loading: false })
+    } catch (e) {
+      set({ loading: false, error: errorOf('加载阅读历史失败')(e) })
+    }
+  },
+
+  fetchWishList: async () => {
+    set({ loading: true, error: null })
+    try {
+      const records = await fetchRecords(false)
+      set({ wishList: records, loading: false })
+    } catch (e) {
+      set({ loading: false, error: errorOf('加载意愿清单失败')(e) })
+    }
+  },
+
+  addReadHistory: async (input) => {
+    set({ error: null })
+    try {
+      const created = await createRecord({ ...input, isBorrow: true })
+      set((state) => ({ readHistories: [...state.readHistories, created] }))
+    } catch (e) {
+      set({ error: errorOf('新增失败')(e) })
+      throw e
+    }
+  },
+
+  updateReadHistory: async (id, input) => {
+    set({ error: null })
+    try {
+      const updated = await updateRecord(id, input)
+      set((state) => ({
+        readHistories: state.readHistories.map((r) => (r.id === id ? updated : r)),
+      }))
+    } catch (e) {
+      set({ error: errorOf('更新失败')(e) })
+      throw e
+    }
+  },
+
+  removeReadHistory: async (id) => {
+    set({ error: null })
+    try {
+      await deleteRecord(id)
+      set((state) => ({
+        readHistories: state.readHistories.filter((r) => r.id !== id),
+      }))
+    } catch (e) {
+      set({ error: errorOf('删除失败')(e) })
+      throw e
+    }
+  },
+
+  addWish: async (input) => {
+    set({ error: null })
+    try {
+      const created = await createRecord({ ...input, isBorrow: false })
+      set((state) => ({ wishList: [...state.wishList, created] }))
+    } catch (e) {
+      set({ error: errorOf('新增失败')(e) })
+      throw e
+    }
+  },
+
+  updateWish: async (id, input) => {
+    set({ error: null })
+    try {
+      const updated = await updateRecord(id, input)
+      set((state) => ({
+        wishList: state.wishList.map((r) => (r.id === id ? updated : r)),
+      }))
+    } catch (e) {
+      set({ error: errorOf('更新失败')(e) })
+      throw e
+    }
+  },
+
+  removeWish: async (id) => {
+    set({ error: null })
+    try {
+      await deleteRecord(id)
+      set((state) => ({
+        wishList: state.wishList.filter((r) => r.id !== id),
+      }))
+    } catch (e) {
+      set({ error: errorOf('删除失败')(e) })
+      throw e
+    }
+  },
 }))

@@ -215,3 +215,46 @@
   25% { transform: translateX(-3px); }
   75% { transform: translateX(3px); }
 }
+
+/* READ_HISTORY 表结构新增列 */
+.col-datetime {
+  min-width: 170px;
+  white-space: nowrap;
+}
+
+.col-comment {
+  min-width: 180px;
+  max-width: 320px;
+}
+
+.comment-text {
+  display: block;
+  font-size: 13px;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 错误横幅 */
+.error-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 10px 16px;
+  background: rgba(233, 69, 96, 0.12);
+  border: 1px solid rgba(233, 69, 96, 0.4);
+  border-radius: var(--radius-sm);
+  color: var(--accent-warm);
+  font-size: 13px;
+}
+
+.error-close {
+  background: transparent;
+  border: none;
+  color: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}

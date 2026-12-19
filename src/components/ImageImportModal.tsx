@@ -4,13 +4,13 @@ import './ImageImport.css'
 interface ImageImportProps {
   visible: boolean
   onClose: () => void
-  onImported: (books: { title: string; author: string }[]) => void
+  onImported: (books: { title: string; author?: string }[]) => void
 }
 
 export default function ImageImportModal({ visible, onClose, onImported }: ImageImportProps) {
   const [preview, setPreview] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
-  const [recognized, setRecognized] = useState<{ title: string; author: string }[]>([])
+  const [recognized, setRecognized] = useState<{ title: string; author?: string }[]>([])
   const [step, setStep] = useState<'upload' | 'result'>('upload')
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -128,7 +128,7 @@ export default function ImageImportModal({ visible, onClose, onImported }: Image
                       <span className="item-num">{i + 1}</span>
                       <div className="item-info">
                         <span className="item-title">{book.title}</span>
-                        <span className="item-author">{book.author}</span>
+                        <span className="item-author">{book.author || '-'}</span>
                       </div>
                     </div>
                   ))}

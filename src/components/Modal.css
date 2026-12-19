@@ -116,3 +116,17 @@
   padding: 16px 24px;
   border-top: 1px solid var(--border-color);
 }
+
+/* 表单内错误提示 */
+.modal-body .form-error {
+  color: var(--accent-warm);
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+/* 提交中禁用态 */
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
