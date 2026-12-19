@@ -6,9 +6,10 @@ export default function Login() {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
   const login = useStore((s) => s.login)
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     if (!username.trim()) {
       setError('请输入用户名')
@@ -18,7 +19,15 @@ export default function Login() {
       setError('请输入密码')
       return
     }
-    login(username.trim())
+    setSubmitting(true)
+    setError('')
+    try {
+      // 服务端校验账号/密码（来自服务器上 pwds.properties 的 loginname/loginpw）
+      await login(username.trim(), password)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '登录失败，请稍后重试')
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -58,8 +67,8 @@ export default function Login() {
             />
           </div>
           {error && <div className="form-error">{error}</div>}
-          <button type="submit" className="login-btn">
-            登 录
+          <button type="submit" className="login-btn" disabled={submitting}>
+            {submitting ? '登录中…' : '登 录'}
           </button>
         </form>
       </div>

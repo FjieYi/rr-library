@@ -1,6 +1,7 @@
 import express from 'express'
 import { pool, READ_HISTORY, ensureTable } from './db.js'
 import { logger } from './logger.js'
+import { authEnabled, verifyCredentials, createSession, destroySession, checkSession } from './auth.js'
 
 const app = express()
 app.use(express.json())
@@ -44,6 +45,47 @@ app.get('/api/health', ah(async (req, res) => {
     res.status(503).json({ status: 'error', db: 'down' })
   }
 }))
+
+// 登录：账号/密码来自 /home/zilye/pw/pwds.properties 的 loginname/loginpw（见 server/auth.js）。
+// 本地开发没有该文件时不验证，直接放行。
+app.post('/api/login', (req, res) => {
+  const { username, password } = req.body ?? {}
+  const name = typeof username === 'string' ? username.trim() : ''
+  const pass = typeof password === 'string' ? password : ''
+  if (!authEnabled) {
+    logger.info(`[login] 登录验证未启用（本地开发），用户「${name || '(空)'}」直接放行`)
+    res.json({ token: createSession(name || 'local-dev'), username: name || 'local-dev' })
+    return
+  }
+  if (!name || !pass || !verifyCredentials(name, pass)) {
+    logger.warn(`[login] 登录失败: username=「${name}」 IP=${req.ip}`)
+    res.status(401).json({ message: '账号或密码错误' })
+    return
+  }
+  logger.info(`[login] 用户「${name}」登录成功 IP=${req.ip}`)
+  res.json({ token: createSession(name), username: name })
+})
+
+// 登出：销毁当前会话
+app.post('/api/logout', (req, res) => {
+  const header = req.headers.authorization
+  if (header && header.startsWith('Bearer ')) {
+    destroySession(header.slice('Bearer '.length))
+  }
+  res.status(204).end()
+})
+
+// 登录校验中间件：/api/login、/api/logout、/api/health 之后注册，保护其余所有 /api 路由
+app.use('/api', (req, res, next) => {
+  const session = checkSession(req)
+  if (!session) {
+    logger.warn(`[auth] 未登录或会话已过期的请求被拒绝: ${req.method} ${req.originalUrl} IP=${req.ip}`)
+    res.status(401).json({ message: '未登录或会话已过期，请重新登录' })
+    return
+  }
+  req.session = session
+  next()
+})
 
 // 列表：isBorrow=true 阅读历史，false 意愿清单
 app.get('/api/read-history', ah(async (req, res) => {
@@ -180,7 +222,8 @@ async function initDatabase() {
 }
 
 async function start() {
-  await initDatabase()
+  // 先监听端口，再初始化数据库：即使数据库暂时不可用，登录/健康检查等接口也能响应，
+  // 避免“后端整个不可达”导致前端代理 ECONNREFUSED
   const server = app.listen(PORT, () => {
     logger.info(`API server 已启动: http://localhost:${PORT}`)
     logger.info(`运行日志文件: ${logger.file ?? '（无，仅控制台输出）'}`)
@@ -189,6 +232,13 @@ async function start() {
     // 端口被占用等监听失败的情况
     logger.error(`API server 监听端口 ${PORT} 失败`, err)
     process.exit(1)
+  })
+
+  initDatabase().catch((err) => {
+    logger.error(
+      `数据库初始化失败（已重试 ${DB_INIT_RETRIES} 次仍不可用），数据接口将返回 500。请检查数据库地址/密码配置，修复后重启 API server`,
+      err,
+    )
   })
 
   // 优雅关闭：记录日志并释放数据库连接池

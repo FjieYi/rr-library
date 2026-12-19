@@ -1,32 +1,16 @@
-import { existsSync, readFileSync } from 'node:fs'
 import { Pool } from 'pg'
 import { logger } from './logger.js'
+import { pwFile, readPwFile } from './pwfile.js'
 
 // 连接信息见 features/db-connection-info.sql：
-//   host localhost:5432, db zxdb, user zxuser
-// 密码优先级：环境变量 PGPASSWORD > 服务器上 /home/zilye/pw/pwds.properties 的 dbpw 键 > 开发默认值 zxuser
-function readDbPassword() {
-  const file = process.env.PW_FILE || '/home/zilye/pw/pwds.properties'
-  if (!existsSync(file)) {
-    return null
-  }
-  try {
-    const text = readFileSync(file, 'utf8')
-    for (const rawLine of text.split(/\r?\n/)) {
-      const match = rawLine.match(/^\s*dbpw\s*=\s*(.+?)\s*$/)
-      if (match) {
-        return match[1]
-      }
-    }
-    logger.warn(`密码文件 ${file} 中未找到 dbpw 键`)
-  } catch (err) {
-    logger.warn(`读取密码文件失败: ${file}`, err)
-  }
-  return null
-}
-
+//   db zxdb, user zxuser
+// 密码优先级：环境变量 PGPASSWORD > 服务器上 /home/zilye/pw/pwds.properties 的 dbpw 键 > 开发默认值
+const pw = readPwFile()
 const fromEnv = process.env.PGPASSWORD
-const fromFile = fromEnv ? null : readDbPassword()
+const fromFile = fromEnv ? null : pw.dbpw
+if (!fromEnv && !fromFile && Object.keys(pw).length > 0) {
+  logger.warn(`密码文件 ${pwFile} 中未找到 dbpw 键，使用开发默认密码`)
+}
 
 export const pool = new Pool({
   host: process.env.PGHOST || 'localhost',
@@ -34,6 +18,8 @@ export const pool = new Pool({
   database: process.env.PGDATABASE || 'zxdb',
   user: process.env.PGUSER || 'zxuser',
   password: fromEnv || fromFile || 'zxuser',
+  // 数据库不可达时快速失败并记录日志，避免请求长时间挂起
+  connectionTimeoutMillis: 10_000,
 })
 
 logger.info(
