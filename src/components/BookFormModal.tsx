@@ -1,50 +1,91 @@
 import { useState, useEffect, type FormEvent } from 'react'
 import './Modal.css'
+import type { ReadRecord } from '../types'
+import type { RecordInput } from '../api/readHistory'
 
 interface BookFormProps {
   visible: boolean
   onClose: () => void
-  onSave: (data: { title: string; author: string; notes: string; borrowDate?: string }) => void
-  initialData?: { title: string; author: string; notes: string; borrowDate?: string }
-  showDate?: boolean
+  onSave: (data: RecordInput) => Promise<void>
+  initialData?: ReadRecord
+  showBorrowTime?: boolean
   title?: string
 }
 
-export default function BookFormModal({ visible, onClose, onSave, initialData, showDate = false, title = '新增记录' }: BookFormProps) {
-  const [bookTitle, setBookTitle] = useState('')
+const pad = (n: number) => String(n).padStart(2, '0')
+
+// timestamptz → datetime-local 输入框需要的本地时间格式
+const toLocalInputValue = (iso: string) => {
+  const d = new Date(iso)
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
+export default function BookFormModal({
+  visible,
+  onClose,
+  onSave,
+  initialData,
+  showBorrowTime = false,
+  title = '新增记录',
+}: BookFormProps) {
+  const [bookName, setBookName] = useState('')
   const [author, setAuthor] = useState('')
-  const [notes, setNotes] = useState('')
-  const [borrowDate, setBorrowDate] = useState('')
+  const [borrowTime, setBorrowTime] = useState('')
+  const [bookComment, setBookComment] = useState('')
+  const [note, setNote] = useState('')
+  const [saveError, setSaveError] = useState('')
+  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     if (initialData) {
-      setBookTitle(initialData.title)
-      setAuthor(initialData.author)
-      setNotes(initialData.notes)
-      setBorrowDate(initialData.borrowDate || '')
+      setBookName(initialData.bookName)
+      setAuthor(initialData.author || '')
+      setBorrowTime(initialData.borrowTime ? toLocalInputValue(initialData.borrowTime) : '')
+      setBookComment(initialData.bookComment || '')
+      setNote(initialData.note || '')
     } else {
-      setBookTitle('')
+      setBookName('')
       setAuthor('')
-      setNotes('')
-      setBorrowDate(new Date().toISOString().split('T')[0])
+      setBorrowTime(toLocalInputValue(new Date().toISOString()))
+      setBookComment('')
+      setNote('')
     }
+    setSaveError('')
+    setSaving(false)
   }, [initialData, visible])
 
   if (!visible) return null
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
-    if (!bookTitle.trim() || !author.trim()) return
-    const data: { title: string; author: string; notes: string; borrowDate?: string } = {
-      title: bookTitle.trim(),
-      author: author.trim(),
-      notes: notes.trim(),
+    if (!bookName.trim()) {
+      setSaveError('请输入书名')
+      return
     }
-    if (showDate) {
-      data.borrowDate = borrowDate
+    if (!author.trim()) {
+      setSaveError('请输入作者')
+      return
     }
-    onSave(data)
-    onClose()
+    if (showBorrowTime && !borrowTime) {
+      setSaveError('请选择借阅时间')
+      return
+    }
+    setSaving(true)
+    setSaveError('')
+    try {
+      await onSave({
+        bookName: bookName.trim(),
+        author: author.trim(),
+        borrowTime: showBorrowTime ? borrowTime : undefined,
+        bookComment: bookComment.trim() || undefined,
+        note: note.trim() || undefined,
+      })
+      onClose()
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : '保存失败，请重试')
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -60,8 +101,9 @@ export default function BookFormModal({ visible, onClose, onSave, initialData, s
               <label>书名 *</label>
               <input
                 type="text"
-                value={bookTitle}
-                onChange={(e) => setBookTitle(e.target.value)}
+                maxLength={50}
+                value={bookName}
+                onChange={(e) => setBookName(e.target.value)}
                 placeholder="请输入书名"
                 autoFocus
               />
@@ -70,34 +112,49 @@ export default function BookFormModal({ visible, onClose, onSave, initialData, s
               <label>作者 *</label>
               <input
                 type="text"
+                maxLength={100}
                 value={author}
                 onChange={(e) => setAuthor(e.target.value)}
                 placeholder="请输入作者"
               />
             </div>
-            {showDate && (
+            {showBorrowTime && (
               <div className="form-group">
-                <label>借阅时间</label>
+                <label>借阅时间 *</label>
                 <input
-                  type="date"
-                  value={borrowDate}
-                  onChange={(e) => setBorrowDate(e.target.value)}
+                  type="datetime-local"
+                  value={borrowTime}
+                  onChange={(e) => setBorrowTime(e.target.value)}
                 />
               </div>
             )}
             <div className="form-group">
-              <label>备注</label>
+              <label>书评</label>
               <textarea
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="请输入备注（可选）"
+                maxLength={1000}
+                value={bookComment}
+                onChange={(e) => setBookComment(e.target.value)}
+                placeholder="请输入书评（可选）"
                 rows={3}
               />
             </div>
+            <div className="form-group">
+              <label>备注</label>
+              <textarea
+                maxLength={200}
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                placeholder="请输入备注（可选）"
+                rows={2}
+              />
+            </div>
+            {saveError && <div className="form-error">{saveError}</div>}
           </div>
           <div className="modal-footer">
             <button type="button" className="btn btn-ghost" onClick={onClose}>取消</button>
-            <button type="submit" className="btn btn-primary">保存</button>
+            <button type="submit" className="btn btn-primary" disabled={saving}>
+              {saving ? '保存中...' : '保存'}
+            </button>
           </div>
         </form>
       </div>

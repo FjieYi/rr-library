@@ -1,14 +1,12 @@
-export interface BorrowRecord {
+// 对应 READ_HISTORY 表：
+// isBorrow=true 为阅读历史，isBorrow=false 为意愿清单
+export interface ReadRecord {
   id: number
-  title: string
-  author: string
-  borrowDate: string
-  notes: string
-}
-
-export interface WishItem {
-  id: number
-  title: string
-  author: string
-  notes: string
+  bookName: string
+  author: string | null
+  borrowTime: string | null
+  createTime: string
+  bookComment: string | null
+  note: string | null
+  isBorrow: boolean
 }

@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { useStore } from '../store/dataStore'
-import BorrowHistory from './BorrowHistory'
+import ReadHistory from './ReadHistory'
 import WishList from './WishList'
 import './Home.css'
 
-type Tab = 'borrow' | 'wish'
+type Tab = 'read' | 'wish'
 
 export default function Home() {
-  const [activeTab, setActiveTab] = useState<Tab>('borrow')
+  const [activeTab, setActiveTab] = useState<Tab>('read')
   const { username, logout } = useStore()
 
   return (
@@ -29,11 +29,11 @@ export default function Home() {
       <main className="home-main">
         <div className="tabs-container">
           <button
-            className={`tab-btn ${activeTab === 'borrow' ? 'active' : ''}`}
-            onClick={() => setActiveTab('borrow')}
+            className={`tab-btn ${activeTab === 'read' ? 'active' : ''}`}
+            onClick={() => setActiveTab('read')}
           >
             <span className="tab-icon">📖</span>
-            借阅历史
+            阅读历史
           </button>
           <button
             className={`tab-btn ${activeTab === 'wish' ? 'active' : ''}`}
@@ -45,7 +45,7 @@ export default function Home() {
         </div>
 
         <div className="tab-content">
-          {activeTab === 'borrow' ? <BorrowHistory /> : <WishList />}
+          {activeTab === 'read' ? <ReadHistory /> : <WishList />}
         </div>
       </main>
     </div>

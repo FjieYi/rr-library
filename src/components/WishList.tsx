@@ -1,36 +1,60 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useStore } from '../store/dataStore'
 import BookFormModal from './BookFormModal'
 import './Table.css'
+import type { ReadRecord } from '../types'
+import type { RecordInput } from '../api/readHistory'
+
+const formatDateTime = (iso: string | null) =>
+  iso ? new Date(iso).toLocaleString('zh-CN', { hour12: false }) : '-'
 
 export default function WishList() {
-  const { wishList, addWish, updateWish, deleteWish } = useStore()
+  const {
+    wishList,
+    loading,
+    error,
+    clearError,
+    fetchWishList,
+    addWish,
+    updateWish,
+    removeWish,
+  } = useStore()
   const [showForm, setShowForm] = useState(false)
-  const [editingItem, setEditingItem] = useState<{ id: number; title: string; author: string; notes: string } | null>(null)
+  const [editingItem, setEditingItem] = useState<ReadRecord | null>(null)
   const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null)
+
+  useEffect(() => {
+    void fetchWishList()
+  }, [fetchWishList])
 
   const handleAdd = () => {
     setEditingItem(null)
     setShowForm(true)
   }
 
-  const handleEdit = (item: typeof wishList[0]) => {
+  const handleEdit = (item: ReadRecord) => {
     setEditingItem(item)
     setShowForm(true)
   }
 
-  const handleSave = (data: { title: string; author: string; notes: string }) => {
+  const handleSave = async (data: RecordInput) => {
     if (editingItem) {
-      updateWish(editingItem.id, data)
+      await updateWish(editingItem.id, data)
     } else {
-      addWish(data)
+      await addWish(data)
     }
+    setEditingItem(null)
+    setShowForm(false)
   }
 
-  const handleDelete = (id: number) => {
+  const handleDelete = async (id: number) => {
     if (deleteConfirm === id) {
-      deleteWish(id)
       setDeleteConfirm(null)
+      try {
+        await removeWish(id)
+      } catch {
+        // 错误已写入 store，由错误横幅展示
+      }
     } else {
       setDeleteConfirm(id)
       setTimeout(() => setDeleteConfirm(null), 3000)
@@ -51,6 +75,13 @@ export default function WishList() {
         </div>
       </div>
 
+      {error && (
+        <div className="error-banner">
+          <span>{error}</span>
+          <button className="error-close" onClick={clearError}>×</button>
+        </div>
+      )}
+
       <div className="table-wrapper">
         <table className="data-table">
           <thead>
@@ -58,14 +89,25 @@ export default function WishList() {
               <th className="col-id">序号</th>
               <th className="col-title">书名</th>
               <th className="col-author">作者</th>
+              <th className="col-datetime">创建时间</th>
+              <th className="col-comment">书评</th>
               <th className="col-notes">备注</th>
               <th className="col-actions">操作</th>
             </tr>
           </thead>
           <tbody>
-            {wishList.length === 0 ? (
+            {loading && wishList.length === 0 ? (
               <tr>
-                <td colSpan={5} className="empty-row">
+                <td colSpan={7} className="empty-row">
+                  <div className="empty-state">
+                    <span className="empty-icon">⏳</span>
+                    <span>加载中...</span>
+                  </div>
+                </td>
+              </tr>
+            ) : wishList.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="empty-row">
                   <div className="empty-state">
                     <span className="empty-icon">📝</span>
                     <span>意愿清单为空</span>
@@ -76,9 +118,15 @@ export default function WishList() {
               wishList.map((item, index) => (
                 <tr key={item.id}>
                   <td className="col-id">{index + 1}</td>
-                  <td className="col-title"><span className="title-text">{item.title}</span></td>
-                  <td className="col-author">{item.author}</td>
-                  <td className="col-notes"><span className="notes-text">{item.notes || '-'}</span></td>
+                  <td className="col-title"><span className="title-text">{item.bookName}</span></td>
+                  <td className="col-author">{item.author || '-'}</td>
+                  <td className="col-datetime">{formatDateTime(item.createTime)}</td>
+                  <td className="col-comment">
+                    <span className="comment-text" title={item.bookComment || ''}>
+                      {item.bookComment || '-'}
+                    </span>
+                  </td>
+                  <td className="col-notes"><span className="notes-text">{item.note || '-'}</span></td>
                   <td className="col-actions">
                     <div className="action-btns">
                       <button className="btn-sm btn-edit" onClick={() => handleEdit(item)}>编辑</button>
@@ -101,13 +149,9 @@ export default function WishList() {
         visible={showForm}
         onClose={() => setShowForm(false)}
         onSave={handleSave}
-        showDate={false}
+        showBorrowTime={false}
         title={editingItem ? '编辑意愿' : '新增意愿'}
-        initialData={editingItem ? {
-          title: editingItem.title,
-          author: editingItem.author,
-          notes: editingItem.notes,
-        } : undefined}
+        initialData={editingItem ?? undefined}
       />
     </div>
   )
