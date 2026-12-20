@@ -33,6 +33,15 @@ body {
   color: var(--text-primary);
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 移除移动端双击缩放/点按延迟，让触控反馈更即时 */
+button,
+input,
+select,
+textarea {
+  touch-action: manipulation;
 }
 
 #root {

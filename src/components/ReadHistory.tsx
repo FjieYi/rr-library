@@ -4,6 +4,7 @@ import BookFormModal from './BookFormModal'
 import ImageImportModal from './ImageImportModal'
 import SearchBar from './SearchBar'
 import Pagination from './Pagination'
+import RecordCards from './RecordCards'
 import { usePagedRecords, hasActiveFilters } from '../hooks/usePagedRecords'
 import './Table.css'
 import type { ReadRecord } from '../types'
@@ -85,6 +86,22 @@ export default function ReadHistory() {
       setTimeout(() => setDeleteConfirm(null), 3000)
     }
   }
+
+  // 手机窄屏上的卡片字段（与表格列一致）
+  const cardFields = (r: ReadRecord) => [
+    { label: '作者', value: r.author || '-' },
+    { label: '借阅时间', value: formatDate(r.borrowTime) },
+    { label: '创建时间', value: formatDateTime(r.createTime) },
+    { label: '书评', value: r.bookComment || '-' },
+    { label: '备注', value: r.note || '-' },
+  ]
+
+  const emptyInfo =
+    loading && readHistories.length === 0
+      ? { icon: '⏳', text: '加载中...' }
+      : readHistories.length === 0
+        ? { icon: '📭', text: '暂无阅读记录' }
+        : { icon: '🔍', text: '没有匹配的记录' }
 
   const handleImport = async (books: { title: string; author?: string }[]) => {
     for (const book of books) {
@@ -204,6 +221,18 @@ export default function ReadHistory() {
             )}
           </tbody>
         </table>
+
+        {/* 手机等窄屏（≤640px）显示卡片列表，宽屏由 CSS 隐藏 */}
+        <RecordCards
+          records={paged}
+          startIndex={(page - 1) * pageSize}
+          fields={cardFields}
+          onEdit={handleEdit}
+          onDelete={handleDelete}
+          deleteConfirm={deleteConfirm}
+          emptyIcon={emptyInfo.icon}
+          emptyText={emptyInfo.text}
+        />
       </div>
 
       <Pagination

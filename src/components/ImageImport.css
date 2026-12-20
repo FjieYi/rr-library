@@ -1,5 +1,6 @@
 .image-import-modal {
   width: 520px;
+  max-width: 100%;
 }
 
 .upload-zone {
@@ -140,4 +141,22 @@
 .item-author {
   font-size: 12px;
   color: var(--text-muted);
+}
+
+/* ============ 响应式 ============ */
+
+/* 手机（≤640px） */
+@media (max-width: 640px) {
+  .image-import-modal {
+    width: 100%;
+  }
+
+  .upload-zone {
+    padding: 28px 16px;
+    min-height: 150px;
+  }
+
+  .upload-preview {
+    max-height: 200px;
+  }
 }

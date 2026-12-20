@@ -3,6 +3,7 @@ import { useStore } from '../store/dataStore'
 import BookFormModal from './BookFormModal'
 import SearchBar from './SearchBar'
 import Pagination from './Pagination'
+import RecordCards from './RecordCards'
 import { usePagedRecords, hasActiveFilters } from '../hooks/usePagedRecords'
 import './Table.css'
 import type { ReadRecord } from '../types'
@@ -76,6 +77,21 @@ export default function WishList() {
       setTimeout(() => setDeleteConfirm(null), 3000)
     }
   }
+
+  // 手机窄屏上的卡片字段（与表格列一致）
+  const cardFields = (item: ReadRecord) => [
+    { label: '作者', value: item.author || '-' },
+    { label: '创建时间', value: formatDateTime(item.createTime) },
+    { label: '书评', value: item.bookComment || '-' },
+    { label: '备注', value: item.note || '-' },
+  ]
+
+  const emptyInfo =
+    loading && wishList.length === 0
+      ? { icon: '⏳', text: '加载中...' }
+      : wishList.length === 0
+        ? { icon: '📝', text: '意愿清单为空' }
+        : { icon: '🔍', text: '没有匹配的记录' }
 
   return (
     <div className="table-section">
@@ -175,6 +191,18 @@ export default function WishList() {
             )}
           </tbody>
         </table>
+
+        {/* 手机等窄屏（≤640px）显示卡片列表，宽屏由 CSS 隐藏 */}
+        <RecordCards
+          records={paged}
+          startIndex={(page - 1) * pageSize}
+          fields={cardFields}
+          onEdit={handleEdit}
+          onDelete={handleDelete}
+          deleteConfirm={deleteConfirm}
+          emptyIcon={emptyInfo.icon}
+          emptyText={emptyInfo.text}
+        />
       </div>
 
       <Pagination

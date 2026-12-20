@@ -1,6 +1,8 @@
 .home-page {
-  /* 整页固定为一屏：顶部工具栏/分页不随记录滚动，仅表格区域内部滚动 */
+  /* 整页固定为一屏：顶部工具栏/分页不随记录滚动，仅表格区域内部滚动。
+     100dvh 兼容 iOS Safari 动态地址栏，旧浏览器回退到 100vh */
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -11,7 +13,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 32px;
+  padding: 16px max(32px, env(safe-area-inset-right)) 16px max(32px, env(safe-area-inset-left));
   background: rgba(15, 52, 96, 0.6);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border-color);
@@ -154,4 +156,90 @@
   border-radius: var(--radius);
   padding: 20px 24px;
   backdrop-filter: blur(8px);
+}
+
+/* ============ 响应式 ============ */
+
+/* 平板（iPad 竖屏/横屏） */
+@media (max-width: 1100px) {
+  .home-main {
+    padding: 20px 24px;
+  }
+
+  .home-header {
+    padding: 14px max(24px, env(safe-area-inset-right)) 14px max(24px, env(safe-area-inset-left));
+  }
+
+  .tab-content {
+    padding: 16px 20px;
+  }
+}
+
+/* 手机（iPhone 16 Pro 等 ≤640px 竖屏） */
+@media (max-width: 640px) {
+  .home-header {
+    padding: 10px max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
+  }
+
+  .header-left {
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .header-logo {
+    font-size: 22px;
+  }
+
+  .header-left h1 {
+    font-size: 17px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .header-right {
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .user-badge {
+    padding: 5px 10px;
+    font-size: 13px;
+    gap: 6px;
+    max-width: 110px;
+  }
+
+  .user-badge .user-avatar {
+    width: 24px;
+    height: 24px;
+    font-size: 12px;
+  }
+
+  .logout-btn {
+    padding: 7px 12px;
+    font-size: 12px;
+  }
+
+  .home-main {
+    padding: 12px 12px 16px;
+  }
+
+  .tabs-container {
+    margin-bottom: 12px;
+  }
+
+  .tab-btn {
+    padding: 10px 8px;
+    font-size: 14px;
+    gap: 6px;
+  }
+
+  .tab-icon {
+    font-size: 16px;
+  }
+
+  .tab-content {
+    padding: 12px;
+    border-radius: var(--radius-sm);
+  }
 }

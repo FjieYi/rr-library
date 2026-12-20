@@ -407,3 +407,189 @@
   font-size: 13px;
   color: var(--text-muted);
 }
+
+/* ============ 响应式 ============ */
+
+/* 记录卡片列表：默认隐藏，仅手机窄屏显示（替代表格） */
+.record-cards {
+  display: none;
+}
+
+.record-cards-empty {
+  display: none;
+}
+
+/* 平板（iPad 竖屏/横屏） */
+@media (min-width: 641px) and (max-width: 1100px) {
+  .search-input {
+    width: 130px;
+  }
+}
+
+/* 手机（iPhone 16 Pro 等 ≤640px 竖屏） */
+@media (max-width: 640px) {
+  /* 工具栏纵向堆叠：标题 → 检索栏 → 按钮 */
+  .table-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .toolbar-left {
+    justify-content: space-between;
+  }
+
+  .toolbar-left h2 {
+    font-size: 18px;
+  }
+
+  .record-count {
+    font-size: 12px;
+  }
+
+  .toolbar-middle {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .search-bar {
+    width: 100%;
+  }
+
+  .search-icon {
+    display: none; /* 窄屏下输入框各占一行，隐藏图标更紧凑 */
+  }
+
+  .search-input {
+    flex: 1 1 100%;
+    width: auto;
+    font-size: 16px; /* ≥16px 防止 iOS Safari 聚焦时自动放大页面 */
+    padding: 10px 12px;
+  }
+
+  .toolbar-right {
+    width: 100%;
+  }
+
+  .toolbar-right .btn {
+    flex: 1;
+    justify-content: center;
+    padding: 12px 10px;
+  }
+
+  /* 表格在手机上隐藏，改由卡片列表展示记录 */
+  .data-table {
+    display: none;
+  }
+
+  .record-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-bottom: 4px;
+  }
+
+  .record-cards-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 48px 0;
+    color: var(--text-muted);
+  }
+
+  .record-card {
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+  }
+
+  .record-card-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .record-card-index {
+    min-width: 24px;
+    height: 24px;
+    padding: 0 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    background: rgba(83, 216, 251, 0.12);
+    color: var(--accent-cool);
+    font-size: 12px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  .record-card-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-primary);
+    word-break: break-all;
+  }
+
+  .record-card-meta {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 12px;
+  }
+
+  .record-card-field {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .field-label {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .field-value {
+    font-size: 13px;
+    color: var(--text-secondary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .record-card-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .record-card-actions .btn-sm {
+    padding: 8px 18px; /* 更大的触控目标 */
+    font-size: 13px;
+  }
+
+  /* 分页：信息与按钮各占一行居中，按钮加大便于点按 */
+  .pagination {
+    justify-content: center;
+  }
+
+  .pagination-info {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .page-size-select {
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+
+  .page-btn {
+    min-width: 40px;
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+}
