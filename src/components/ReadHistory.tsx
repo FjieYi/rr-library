@@ -12,6 +12,13 @@ import type { RecordInput } from '../api/readHistory'
 const formatDateTime = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString('zh-CN', { hour12: false }) : '-'
 
+const formatDate = (iso: string | null) =>
+  iso ? new Date(iso).toLocaleDateString('zh-CN', {
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        }).replace(/\//g, '-') : '-'
+
 export default function ReadHistory() {
   const {
     readHistories,
@@ -132,10 +139,10 @@ export default function ReadHistory() {
               <th className="col-id">序号</th>
               <th className="col-title">书名</th>
               <th className="col-author">作者</th>
-              <th className="col-datetime">借阅时间</th>
-              <th className="col-datetime">创建时间</th>
               <th className="col-comment">书评</th>
               <th className="col-notes">备注</th>
+              <th className="col-datetime">借阅时间</th>
+              <th className="col-datetime">创建时间</th>
               <th className="col-actions">操作</th>
             </tr>
           </thead>
@@ -173,14 +180,14 @@ export default function ReadHistory() {
                   <td className="col-id">{(page - 1) * pageSize + index + 1}</td>
                   <td className="col-title"><span className="title-text">{record.bookName}</span></td>
                   <td className="col-author">{record.author || '-'}</td>
-                  <td className="col-datetime">{formatDateTime(record.borrowTime)}</td>
-                  <td className="col-datetime">{formatDateTime(record.createTime)}</td>
                   <td className="col-comment">
                     <span className="comment-text" title={record.bookComment || ''}>
                       {record.bookComment || '-'}
                     </span>
                   </td>
                   <td className="col-notes"><span className="notes-text">{record.note || '-'}</span></td>
+                  <td className="col-datetime">{formatDate(record.borrowTime)}</td>
+                  <td className="col-datetime">{formatDateTime(record.createTime)}</td>
                   <td className="col-actions">
                     <div className="action-btns">
                       <button className="btn-sm btn-edit" onClick={() => handleEdit(record)}>编辑</button>

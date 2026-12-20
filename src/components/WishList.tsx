@@ -112,9 +112,9 @@ export default function WishList() {
               <th className="col-id">序号</th>
               <th className="col-title">书名</th>
               <th className="col-author">作者</th>
-              <th className="col-datetime">创建时间</th>
               <th className="col-comment">书评</th>
               <th className="col-notes">备注</th>
+              <th className="col-datetime">创建时间</th>
               <th className="col-actions">操作</th>
             </tr>
           </thead>
@@ -152,13 +152,13 @@ export default function WishList() {
                   <td className="col-id">{(page - 1) * pageSize + index + 1}</td>
                   <td className="col-title"><span className="title-text">{item.bookName}</span></td>
                   <td className="col-author">{item.author || '-'}</td>
-                  <td className="col-datetime">{formatDateTime(item.createTime)}</td>
                   <td className="col-comment">
                     <span className="comment-text" title={item.bookComment || ''}>
                       {item.bookComment || '-'}
                     </span>
                   </td>
                   <td className="col-notes"><span className="notes-text">{item.note || '-'}</span></td>
+                  <td className="col-datetime">{formatDateTime(item.createTime)}</td>
                   <td className="col-actions">
                     <div className="action-btns">
                       <button className="btn-sm btn-edit" onClick={() => handleEdit(item)}>编辑</button>
