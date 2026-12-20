@@ -1,5 +1,9 @@
 .home-page {
-  min-height: 100vh;
+  /* 整页固定为一屏：顶部工具栏/分页不随记录滚动，仅表格区域内部滚动 */
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
   background: linear-gradient(160deg, #1a1a2e 0%, #16213e 100%);
 }
 
@@ -84,18 +88,25 @@
 }
 
 .home-main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   max-width: 1200px;
+  width: 100%;
   margin: 0 auto;
-  padding: 32px;
+  padding: 24px 32px 32px;
 }
 
 .tabs-container {
+  flex-shrink: 0;
   display: flex;
   gap: 4px;
   background: rgba(22, 33, 62, 0.8);
   border-radius: var(--radius);
   padding: 4px;
-  margin-bottom: 28px;
+  margin-bottom: 20px;
   border: 1px solid var(--border-color);
 }
 
@@ -133,9 +144,14 @@
 }
 
 .tab-content {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   background: rgba(22, 33, 62, 0.5);
   border: 1px solid var(--border-color);
   border-radius: var(--radius);
-  padding: 28px;
+  padding: 20px 24px;
   backdrop-filter: blur(8px);
 }

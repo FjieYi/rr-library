@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useStore } from '../store/dataStore'
 import BookFormModal from './BookFormModal'
+import SearchBar from './SearchBar'
+import Pagination from './Pagination'
+import { usePagedRecords, hasActiveFilters } from '../hooks/usePagedRecords'
 import './Table.css'
 import type { ReadRecord } from '../types'
 import type { RecordInput } from '../api/readHistory'
@@ -22,6 +25,19 @@ export default function WishList() {
   const [showForm, setShowForm] = useState(false)
   const [editingItem, setEditingItem] = useState<ReadRecord | null>(null)
   const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null)
+
+  // 检索（书名/作者/创建时间，日级别）+ 分页
+  const {
+    filters,
+    setFilters,
+    page,
+    totalPages,
+    pageSize,
+    setPageSize,
+    setPage,
+    paged,
+    total,
+  } = usePagedRecords(wishList, 'createTime')
 
   useEffect(() => {
     void fetchWishList()
@@ -66,7 +82,14 @@ export default function WishList() {
       <div className="table-toolbar">
         <div className="toolbar-left">
           <h2>意愿清单</h2>
-          <span className="record-count">{wishList.length} 本想读</span>
+          <span className="record-count">
+            {hasActiveFilters(filters)
+              ? `检索到 ${total} 本（共 ${wishList.length} 本）`
+              : `${wishList.length} 本想读`}
+          </span>
+        </div>
+        <div className="toolbar-middle">
+          <SearchBar filters={filters} onChange={setFilters} timeLabel="创建时间" />
         </div>
         <div className="toolbar-right">
           <button className="btn btn-primary" onClick={handleAdd}>
@@ -114,10 +137,19 @@ export default function WishList() {
                   </div>
                 </td>
               </tr>
+            ) : paged.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="empty-row">
+                  <div className="empty-state">
+                    <span className="empty-icon">🔍</span>
+                    <span>没有匹配的记录</span>
+                  </div>
+                </td>
+              </tr>
             ) : (
-              wishList.map((item, index) => (
+              paged.map((item, index) => (
                 <tr key={item.id}>
-                  <td className="col-id">{index + 1}</td>
+                  <td className="col-id">{(page - 1) * pageSize + index + 1}</td>
                   <td className="col-title"><span className="title-text">{item.bookName}</span></td>
                   <td className="col-author">{item.author || '-'}</td>
                   <td className="col-datetime">{formatDateTime(item.createTime)}</td>
@@ -144,6 +176,15 @@ export default function WishList() {
           </tbody>
         </table>
       </div>
+
+      <Pagination
+        page={page}
+        pageSize={pageSize}
+        total={total}
+        totalPages={totalPages}
+        onPageChange={setPage}
+        onPageSizeChange={setPageSize}
+      />
 
       <BookFormModal
         visible={showForm}

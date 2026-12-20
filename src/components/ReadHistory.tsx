@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { useStore } from '../store/dataStore'
 import BookFormModal from './BookFormModal'
 import ImageImportModal from './ImageImportModal'
+import SearchBar from './SearchBar'
+import Pagination from './Pagination'
+import { usePagedRecords, hasActiveFilters } from '../hooks/usePagedRecords'
 import './Table.css'
 import type { ReadRecord } from '../types'
 import type { RecordInput } from '../api/readHistory'
@@ -24,6 +27,19 @@ export default function ReadHistory() {
   const [showImageImport, setShowImageImport] = useState(false)
   const [editingRecord, setEditingRecord] = useState<ReadRecord | null>(null)
   const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null)
+
+  // 检索（书名/作者/借阅时间，日级别）+ 分页
+  const {
+    filters,
+    setFilters,
+    page,
+    totalPages,
+    pageSize,
+    setPageSize,
+    setPage,
+    paged,
+    total,
+  } = usePagedRecords(readHistories, 'borrowTime')
 
   useEffect(() => {
     void fetchReadHistories()
@@ -83,7 +99,14 @@ export default function ReadHistory() {
       <div className="table-toolbar">
         <div className="toolbar-left">
           <h2>阅读历史</h2>
-          <span className="record-count">{readHistories.length} 条记录</span>
+          <span className="record-count">
+            {hasActiveFilters(filters)
+              ? `检索到 ${total} 条（共 ${readHistories.length} 条）`
+              : `${readHistories.length} 条记录`}
+          </span>
+        </div>
+        <div className="toolbar-middle">
+          <SearchBar filters={filters} onChange={setFilters} timeLabel="借阅时间" />
         </div>
         <div className="toolbar-right">
           <button className="btn btn-accent" onClick={() => setShowImageImport(true)}>
@@ -135,10 +158,19 @@ export default function ReadHistory() {
                   </div>
                 </td>
               </tr>
+            ) : paged.length === 0 ? (
+              <tr>
+                <td colSpan={8} className="empty-row">
+                  <div className="empty-state">
+                    <span className="empty-icon">🔍</span>
+                    <span>没有匹配的记录</span>
+                  </div>
+                </td>
+              </tr>
             ) : (
-              readHistories.map((record, index) => (
+              paged.map((record, index) => (
                 <tr key={record.id}>
-                  <td className="col-id">{index + 1}</td>
+                  <td className="col-id">{(page - 1) * pageSize + index + 1}</td>
                   <td className="col-title"><span className="title-text">{record.bookName}</span></td>
                   <td className="col-author">{record.author || '-'}</td>
                   <td className="col-datetime">{formatDateTime(record.borrowTime)}</td>
@@ -166,6 +198,15 @@ export default function ReadHistory() {
           </tbody>
         </table>
       </div>
+
+      <Pagination
+        page={page}
+        pageSize={pageSize}
+        total={total}
+        totalPages={totalPages}
+        onPageChange={setPage}
+        onPageSizeChange={setPageSize}
+      />
 
       <BookFormModal
         visible={showForm}
